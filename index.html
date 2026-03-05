@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aşk Temalı Yılan Oyunu</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #ffeef2;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #message {
+            color: #ff4d94;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            padding: 0 10px;
+        }
+        canvas {
+            background-color: #fff;
+            border: 5px solid #ffb3d1;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(255, 77, 148, 0.2);
+            max-width: 95vw;
+            max-height: 70vh;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="message">Aişe sana bu oyunu yaptı, senin kadar yakışıklı olmasa da değdi ❤️</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Ekran boyutuna göre ayarla
+        const gridSize = 30;
+        canvas.width = Math.floor(window.innerWidth / gridSize) * gridSize * 0.9;
+        canvas.height = Math.floor(window.innerHeight / gridSize) * gridSize * 0.6;
+
+        let snake = [{ x: 150, y: 150 }];
+        let food = { x: 300, y: 300 };
+        let dx = gridSize;
+        let dy = 0;
+        let nextDx = dx;
+        let nextDy = dy;
+        let score = 0;
+        let showTongue = false;
+
+        // Dil çıkarma zamanlayıcısı
+        setInterval(() => { showTongue = !showTongue; }, 500);
+
+        function main() {
+            if (didGameEnd()) {
+                alert("Oyun Bitti! Skorun: " + score);
+                location.reload();
+                return;
+            }
+
+            setTimeout(function onTick() {
+                dx = nextDx;
+                dy = nextDy;
+                clearCanvas();
+                drawFood();
+                advanceSnake();
+                drawSnake();
+                main();
+            }, 150);
+        }
+
+        function clearCanvas() {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function drawSnake() {
+            snake.forEach((part, index) => {
+                const isHead = index === 0;
+                ctx.fillStyle = isHead ? "#ff4d94" : "#ff85b3";
+                ctx.strokeStyle = "white";
+                
+                // Yılanın boğumları
+                ctx.beginPath();
+                ctx.roundRect(part.x, part.y, gridSize, gridSize, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                if (isHead) {
+                    // Gözler
+                    ctx.fillStyle = "white";
+                    ctx.beginPath();
+                    ctx.arc(part.x + 8, part.y + 10, 4, 0, Math.PI * 2);
+                    ctx.arc(part.x + 22, part.y + 10, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = "black";
+                    ctx.beginPath();
+                    ctx.arc(part.x + 8, part.y + 10, 2, 0, Math.PI * 2);
+                    ctx.arc(part.x + 22, part.y + 10, 2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Gülümseyen Ağız
+                    ctx.strokeStyle = "black";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(part.x + 15, part.y + 18, 6, 0.1 * Math.PI, 0.9 * Math.PI);
+                    ctx.stroke();
+
+                    // Dil (Her 2 saniyede bir tetiklenen mantıkla)
+                    if (showTongue) {
+                        ctx.strokeStyle = "red";
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(part.x + 15, part.y + 24);
+                        ctx.lineTo(part.x + 15, part.y + 35);
+                        ctx.stroke();
+                    }
+                }
+            });
+        }
+
+        function advanceSnake() {
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+            snake.unshift(head);
+            const didEatFood = snake[0].x === food.x && snake[0].y === food.y;
+            if (didEatFood) {
+                score++;
+                createFood();
+            } else {
+                snake.pop();
+            }
+        }
+
+        function didGameEnd() {
+            for (let i = 4; i < snake.length; i++) {
+                if (snake[i].x === snake[0].x && snake[i].y === snake[0].y) return true;
+            }
+            const hitLeftWall = snake[0].x < 0;
+            const hitRightWall = snake[0].x > canvas.width - gridSize;
+            const hitTopWall = snake[0].y < 0
